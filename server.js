@@ -96,12 +96,25 @@ app.get('/users', async (req, res) => {
   await connectToMongo();
   const users = await User.find();
   const totalCount = await User.countDocuments({});
+  const formatDate = (date) => {
+      if (!(date instanceof Date)) {
+        date = new Date(date);
+      }
+      const pad = (value) => String(value).padStart(2, '0');
+      return `${date.getDate()}.${pad(date.getMonth() + 1)}.${pad(date.getFullYear())} 
+              ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+   };
+   const lst = users.map((user) => ({
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      createdAt: user.createdAt ? formatDate(user.createdAt) : '',
+    }));
    res.render('users', {
     title: 'Пользователи',
-    users: users,
+    users: lst,
     totalCount: totalCount,
-    currentYear: new Date().getFullYear(),
-  }); 
+    currentYear: new Date().getFullYear(),}); 
 });
 
 

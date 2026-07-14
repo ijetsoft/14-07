@@ -12,6 +12,11 @@
 </head>
 <body>
     Всего пользователей: <%= totalCount %>
+    <% users.forEach(function(user) { %>
+    <li><%= user.firstName %> <%= user.lastName %>
+    — <%= user.email %>  |   <%= user.createdAt %></li>
+
+  <% }); %>
     <script src="/js/main.js"></script>
 </body>
 </html>
