@@ -1,14 +1,17 @@
-require('dotenv').config();
+﻿require('dotenv').config();
+const mongoose = require('mongoose');
 const express = require('express');
 const path = require('path');
 const { Pool } = require('pg');
+const User = require('./models/user'); // Импорт модели пользователя
 
 const app = express();
+const MONGODB_URI = process.env.MONGODB_URI
 const PORT = process.env.PORT || 3000;
 
 // Database pool
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:5432/app_db',
+  connectionString: process.env.MONGODB_URI || 'mongodb://localhost:27017/app_db',
 });
 
 // Middleware
@@ -18,8 +21,26 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
+let mongoConnectionPromise = null;
 // Ensure contacts table exists
-async function initDB() {
+async function connectToMongo() {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+
+  if (!MONGODB_URI) {
+    throw new Error('MONGODB_URI is not defined. Set the MONGODB_URI environment variable (for example in Vercel dashboard or in a local .env file).');
+  }
+
+  if (!mongoConnectionPromise) {
+    mongoConnectionPromise = mongoose.connect(MONGODB_URI, {
+      serverSelectionTimeoutMS: 5000,
+    });
+  }
+
+  return mongoConnectionPromise;
+}
+/* async function initDB() {
   try {
     await pool.query(`
       CREATE TABLE IF NOT EXISTS contacts (
@@ -34,17 +55,55 @@ async function initDB() {
   } catch (err) {
     console.error('DB init error (non-fatal):', err.message);
   }
-}
+} */
 
 // Routes
-app.get('/', (req, res) => {
-  res.render('index', {
-    title: 'Игорь Бутаковский — Fullstack Разработчик',
+/*app.get('/', async (req, res) => {
+  try {
+    await connectToMongo();
+    // res.render('home', { title: 'Р вЂњР В»Р В°Р Р†Р Р…Р В°РЎРЏ' });
+    //const users = await User.find();
+    //const totalCount = await User.countDocuments({});
+     res.json({
+      ok: true,
+      message: 'Express + MongoDB Atlas app is running',
+      mongo: mongoose.connection.readyState === 1,
+      //users,
+      //totalCount
+    });  
+  } catch (error) {
+    res.status(503).json({
+      ok: false,
+      message: 'MongoDB connection failed',
+      error: error.message,
+    });
+  }
+}); */
+
+app.get('/', async (req, res) => {
+  await connectToMongo();
+  const users = await User.find();
+  const totalCount = await User.countDocuments({});
+   res.render('index', {
+    title: 'Игорь Бутаковский — Fullstack Разработчик '+totalCount,
+    totalCount: totalCount,
     currentYear: new Date().getFullYear(),
     success: req.query.success === '1',
     error: req.query.error === '1',
-  });
+  }); 
 });
+app.get('/users', async (req, res) => {
+  await connectToMongo();
+  const users = await User.find();
+  const totalCount = await User.countDocuments({});
+   res.render('users', {
+    title: 'Пользователи',
+    users: users,
+    totalCount: totalCount,
+    currentYear: new Date().getFullYear(),
+  }); 
+});
+
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -72,7 +131,7 @@ app.post('/api/contact', async (req, res) => {
 });
 
 // Start server
-initDB().then(() => {
+connectToMongo().then(() => {
   app.listen(PORT, () => {
     console.log(`Сервер запущен на http://localhost:${PORT}`);
   });
