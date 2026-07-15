@@ -11,12 +11,20 @@
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-    Всего пользователей: <%= totalCount %>
-    <% users.forEach(function(user) { %>
-    <li><%= user.firstName %> <%= user.lastName %>
-    — <%= user.email %>  |   <%= user.createdAt %></li>
-
-  <% }); %>
-    <script src="/js/main.js"></script>
+  <%- include('partials/header') %>
+  <main class="section">
+    <div class="container users-page">
+      <h1 class="section__title">Всего пользователей: <%= totalCount %></h1>
+      <ul class="user-list">
+        <% users.forEach(function(user, index) { %>
+          <li>
+            <strong><%= index + 1 %></strong>. <%= user.firstName %> <%= user.lastName %> — <%= user.email %>
+            <span class="user-date"><%= user.createdAt %></span>
+          </li>
+        <% }); %>
+      </ul>
+    </div>
+  </main>
+  <script src="/js/main.js"></script>
 </body>
 </html>
